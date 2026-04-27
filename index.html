@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Efecto Romántico - Estrellas y Partículas</title>
+    <style>
+        /* Estilos Generales */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden; /* Evita barras de desplazamiento */
+            background-color: black;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+
+        /* Contenedor del lienzo de fondo (estrellas) */
+        #canvas-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1; /* Detrás de todo */
+        }
+
+        /* Botón INICIAR */
+        #iniciar-btn {
+            padding: 15px 40px;
+            font-size: 20px;
+            color: white;
+            background-color: #ff4d6d; /* Color rosado/rojo */
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 77, 109, 0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+            z-index: 10; /* Delante del fondo */
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        #iniciar-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(255, 77, 109, 0.7);
+        }
+
+        #iniciar-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Contenedor del texto de partículas */
+        #particle-text-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none; /* Permite clics a través del texto */
+            display: none; /* Oculto al inicio */
+        }
+
+        #particle-text {
+            font-size: 8vw; /* Tamaño de fuente relativo al ancho de ventana */
+            font-weight: bold;
+            color: #ff4d6d; /* Color de las partículas de texto */
+            text-align: center;
+            pointer-events: auto; /* Permite interactuar con el texto */
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas-background"></canvas>
+
+    <button id="iniciar-btn">INICIAR</button>
+
+    <div id="particle-text-container">
+        <h1 id="particle-text">Te amo ❤️</h1>
+    </div>
+
+    <script>
+        // --- EFECTO DE FONDO DE ESTRELLAS (Canvas) ---
+        const canvasBg = document.getElementById('canvas-background');
+        const ctxBg = canvasBg.getContext('2d');
+        let stars = [];
+        const numStars = 200; // Número de estrellas
+
+        function resizeCanvas() {
+            canvasBg.width = window.innerWidth;
+            canvasBg.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Star {
+            constructor() {
+                this.x = Math.random() * canvasBg.width;
+                this.y = Math.random() * canvasBg.height;
+                this.size = Math.random() * 2;
+                this.speed = Math.random() * 0.5;
+            }
+            draw() {
+                ctxBg.fillStyle = 'white';
+                ctxBg.beginPath();
+                ctxBg.arc(this.x, this.y, this.size, 0, Math.random() * Math.PI * 2);
+                ctxBg.fill();
+            }
+            update() {
+                this.y += this.speed;
+                if (this.y > canvasBg.height) {
+                    this.y = 0;
+                    this.x = Math.random() * canvasBg.width;
+                }
+            }
+        }
+
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < numStars; i++) {
+                stars.push(new Star());
+            }
+        }
+
+        function animateStars() {
+            ctxBg.clearRect(0, 0, canvasBg.width, canvasBg.height);
+            for (let i = 0; i < stars.length; i++) {
+                stars[i].update();
+                stars[i].draw();
+            }
+            requestAnimationFrame(animateStars);
+        }
+
+        initStars();
+        animateStars();
+
+
+        // --- LÓGICA DE INTERACCIÓN (Botón y Texto) ---
+        const iniciarBtn = document.getElementById('iniciar-btn');
+        const textContainer = document.getElementById('particle-text-container');
+        const particleText = document.getElementById('particle-text');
+
+        iniciarBtn.addEventListener('click', () => {
+            // Oculta el botón
+            iniciarBtn.style.display = 'none';
+            // Muestra el contenedor de texto
+            textContainer.style.display = 'flex';
+            // Inicia el efecto de partículas en el texto
+            initParticleText();
+        });
+
+        // --- EFECTO DE PARTÍCULAS EN EL TEXTO (Utilizando una librería simple inline) ---
+        // Basado en conceptos de partículas de texto. 
+        // Para simplificar, haremos un efecto de dispersión al pasar el mouse.
+
+        let particles = [];
+        const mouse = { x: null, y: null, radius: 100 };
+
+        window.addEventListener('mousemove', (event) => {
+            mouse.x = event.x;
+            mouse.y = event.y;
+        });
+
+        class TextParticle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 3 + 1;
+                this.baseX = this.x;
+                this.baseY = this.y;
+                this.density = (Math.random() * 30) + 1;
+                this.color = color;
+            }
+            draw(context) {
+                context.fillStyle = this.color;
+                context.beginPath();
+                context.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                context.closePath();
+                context.fill();
+            }
+            update() {
+                let dx = mouse.x - this.x;
+                let dy = mouse.y - this.y;
+                let distance = Math.sqrt(dx * dx + dy * dy);
+                let forceDirectionX = dx / distance;
+                let forceDirectionY = dy / distance;
+                let maxDistance = mouse.radius;
+                let force = (maxDistance - distance) / maxDistance;
+                let directionX = forceDirectionX * force * this.density;
+                let directionY = forceDirectionY * force * this.density;
+
+                if (distance < mouse.radius) {
+                    this.x -= directionX;
+                    this.y -= directionY;
+                } else {
+                    if (this.x !== this.baseX) {
+                        let dx = this.x - this.baseX;
+                        this.x -= dx / 10;
+                    }
+                    if (this.y !== this.baseY) {
+                        let dy = this.y - this.baseY;
+                        this.y -= dy / 10;
+                    }
+                }
+            }
+        }
+
+        function initParticleText() {
+            // Reemplazamos el H1 por un Canvas para dibujar las partículas
+            textContainer.innerHTML = '<canvas id="canvas-text"></canvas>';
+            const canvasText = document.getElementById('canvas-text');
+            const ctxText = canvasText.getContext('2d');
+            
+            canvasText.width = window.innerWidth;
+            canvasText.height = window.innerHeight;
+
+            const textString = "Te amo ❤️"; // Mismo texto que antes
+            const fontSize = Math.min(window.innerWidth * 0.1, 100); // Tamaño dinámico
+            
+            ctxText.fillStyle = '#ff4d6d';
+            ctxText.font = `bold ${fontSize}px Arial`;
+            ctxText.textAlign = 'center';
+            ctxText.textBaseline = 'middle';
+            ctxText.fillText(textString, canvasText.width / 2, canvasText.height / 2);
+
+            // Obtenemos los datos de los píxeles del texto dibujado
+            const textCoordinates = ctxText.getImageData(0, 0, canvasText.width, canvasText.height);
+            particles = [];
+
+            // Escaneamos los píxeles y creamos partículas donde hay color
+            const gap = 4; // Espaciado entre partículas (ajusta para rendimiento)
+            for (let y = 0, y2 = textCoordinates.height; y < y2; y += gap) {
+                for (let x = 0, x2 = textCoordinates.width; x < x2; x += gap) {
+                    // El índice alpha (transparencia) es el 4to valor (r,g,b,a)
+                    if (textCoordinates.data[(y * 4 * textCoordinates.width) + (x * 4) + 3] > 128) {
+                        let positionX = x;
+                        let positionY = y;
+                        let color = '#ff4d6d'; // Color rosado
+                        particles.push(new TextParticle(positionX, positionY, color));
+                    }
+                }
+            }
+
+            function animateTextParticles() {
+                ctxText.clearRect(0, 0, canvasText.width, canvasText.height);
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].update();
+                    particles[i].draw(ctxText);
+                }
+                requestAnimationFrame(animateTextParticles);
+            }
+            animateTextParticles();
+        }
+        
+    </script>
+</body>
+</html>
